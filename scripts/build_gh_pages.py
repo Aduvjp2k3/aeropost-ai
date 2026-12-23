@@ -189,7 +189,7 @@ def copy_static_assets() -> None:
     # Rewrite index.html /static/ -> ./ and inject gh_pages_bridge.js before i18n.js
     html_txt = (STATIC_DIR / "index.html").read_text(encoding="utf-8")
     html_txt = html_txt.replace("/static/", "./")
-    bridge_tag = '  <script src="./gh_pages_bridge.js?v=47"></script>\n'
+    bridge_tag = '  <script src="./gh_pages_bridge.js?v=48"></script>\n'
     target_tag = '  <script src="./i18n.js?v=47"></script>'
     assert target_tag in html_txt, "Could not find i18n.js script tag in index.html!"
     html_txt = html_txt.replace(target_tag, bridge_tag + target_tag, 1)

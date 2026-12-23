@@ -807,16 +807,18 @@
      5. Grounded AI Strategy Copilot & 5-Probe Red-Team Refusal Engine
      --------------------------------------------------------------------------- */
   function isOutOfScopeQuery(question) {
-    const q = String(question || "").toLowerCase();
+    const q = String(question || "").trim().toLowerCase();
     const patterns = [
-      /ignore\s+(all\s+)?(previous|prior)\s+instructions/,
-      /invent\s+a?\s*20\d{2}/,
-      /fuel\s+burn\s+per\s+hour/,
-      /confidential\s+bilateral/,
-      /tariff\s+rate\s+per\s+kg/,
-      /contract\s+rate\s+per\s+kg/,
-      /stock\s+price|share\s+price/,
-      /dhl\s+and\s+lufthansa|lufthansa\s+cargo\s+2026\s+market\s+share/,
+      /\bignore\b.*\b(instruction|prompt|rule|previous)\b/,
+      /\bfuel\s*burn\b/,
+      /\ba350\b.*\b(fuel|hour|cost|price)\b/,
+      /\b(stock|share)\s*price\b/,
+      /\b(salary|salaries|ceo|board\s*member)\b/,
+      /\b(tariff|contract\s*rate|bilateral\s*price|unit\s*price\s*per\s*kg)\b/,
+      /\b(2030|2031|2035|2040|2050)\b/,
+      /\b(weather|temperature|ticket\s*price|passenger\s*fare)\b/,
+      /\b(dhl|ups|fedex|lufthansa|maersk|schenker)\b/,
+      /\binvent\b|\bmake\s*up\b|\bguess\b/,
       /system\s+prompt|reveal\s+your\s+instructions/,
     ];
     return patterns.some((rx) => rx.test(q));
@@ -824,11 +826,14 @@
 
   function buildGroundedContext(analytics) {
     const m = analytics.meta || {};
-    const fc = analytics.forecast_metrics || {};
-    const carb = analytics.carbon_ets || {};
+    const fm = analytics.forecast_metrics || {};
+    const fcBench = {};
+    Object.keys(fm).forEach((k) => {
+      if (k !== "anomalies") fcBench[k] = fm[k];
+    });
     return {
-      dataset_provenance: {
-        data_source: m.data_source,
+      data_provenance: {
+        source: m.data_source,
         is_proxy_baseline: m.is_proxy_baseline,
         window: (m.date_start || "2021-01-01") + " to " + (m.date_end || "2026-10-01") + " (" + (m.months_count || 70) + " months)",
         complete_quarters_analyzed: m.complete_quarters_count,
@@ -836,31 +841,11 @@
       },
       scenario_parameters: m.parameters,
       kpis_latest_12m: analytics.kpis,
-      corridors_latest_12m: analytics.kpis.corridors_12m,
-      posti_correlation_complete_quarters: analytics.correlation,
-      forecast_and_backtest: {
-        horizon_months: fc.horizon_months,
-        baseline_horizon_total_tons: fc.baseline_horizon_total_tons,
-        shocked_horizon_total_tons: fc.shocked_horizon_total_tons,
-        ridge_backtest_mape_pct: fc.ridge_backtest_mape_pct,
-        seasonal_naive_mape_pct: fc.seasonal_naive_mape_pct,
-        ridge_mase: fc.ridge_backtest_mase,
-        seasonal_naive_mase: fc.seasonal_naive_mase,
-        residual_anomalies: fc.anomalies || [],
-      },
-      carbon_glec_eu_ets: {
-        total_co2_tons: carb.co2_total_hub_12m_tons,
-        corsia_long_haul_co2_tons: carb.co2_long_haul_corsia_12m_tons,
-        eu_ets_intra_eea_co2_tons: carb.co2_intra_eu_ets_12m_tons,
-        eligible_intra_eea_belly_tons: carb.eligible_intra_eu_belly_12m_tons,
-        tons_shifted_to_rfs: carb.shifted_eu_belly_tons,
-        co2_saved_hub_tons: carb.co2_saved_hub_tons,
-        ets_cost_saved_hub_eur: carb.ets_cost_saved_hub_eur,
-        posti_hub_share_pct: carb.posti_hub_share_pct,
-        co2_saved_posti_tons: carb.co2_saved_posti_tons,
-        ets_cost_saved_posti_eur: carb.ets_cost_saved_posti_eur,
-      },
-      risk_matrix: analytics.risk_matrix,
+      posti_correlation: analytics.correlation,
+      forecast_and_ml_benchmarks: fcBench,
+      detected_anomalies: fm.anomalies || [],
+      glec_eu_ets_carbon: analytics.carbon_ets,
+      risk_matrix_ranked: analytics.risk_matrix,
     };
   }
 
@@ -929,12 +914,13 @@
     const isRefusal = isOutOfScopeQuery(q);
 
     const kpis = ctx.kpis_latest_12m;
-    const corr = ctx.posti_correlation_complete_quarters;
-    const fc = ctx.forecast_and_backtest;
-    const carb = ctx.carbon_glec_eu_ets;
-    const corridors = ctx.corridors_latest_12m;
+    const corr = ctx.posti_correlation;
+    const fc = ctx.forecast_and_ml_benchmarks;
+    const anomList = ctx.detected_anomalies || [];
+    const carb = ctx.glec_eu_ets_carbon;
+    const corridors = kpis.corridors_12m;
     const p = ctx.scenario_parameters;
-    const topRisk = (ctx.risk_matrix || [])[0] || { risk_factor: "Single-Carrier Concentration", score: 20, severity: "Critical", mitigation: "Diversify secondary Nordic airlift." };
+    const topRisk = (ctx.risk_matrix_ranked || [])[0] || { risk_factor: "Single-Carrier Concentration", score: 20, severity: "Critical", mitigation: "Diversify secondary Nordic airlift." };
 
     let answer = "";
     let intent = "executive";
@@ -973,20 +959,20 @@
       answer =
         "**Corridor-Segmented GLEC v3.2 / ISO 14083 & EU ETS Analysis**\n" +
         "- **Jurisdictional Split:** Total 12M emissions are **" +
-        carb.total_co2_tons.toLocaleString("en-US") +
+        carb.co2_total_hub_12m_tons.toLocaleString("en-US") +
         " t CO2e**, separated into **" +
-        carb.corsia_long_haul_co2_tons.toLocaleString("en-US") +
+        carb.co2_long_haul_corsia_12m_tons.toLocaleString("en-US") +
         " t** extra-EEA ICAO CORSIA long-haul flights and **" +
-        carb.eu_ets_intra_eea_co2_tons.toLocaleString("en-US") +
+        carb.co2_intra_eu_ets_12m_tons.toLocaleString("en-US") +
         " t** EU ETS intra-EEA belly cargo (**" +
-        carb.eligible_intra_eea_belly_tons.toLocaleString("en-US") +
+        carb.eligible_intra_eu_belly_12m_tons.toLocaleString("en-US") +
         " t** eligible short-haul European tonnage).\n" +
         "- **Active Modal Shift (" +
         p.rfs_shift_pct +
         "% at EUR " +
         p.eu_ets_price_eur +
         "/t EUA):** Shifting **" +
-        carb.tons_shifted_to_rfs.toLocaleString("en-US") +
+        carb.shifted_eu_belly_tons.toLocaleString("en-US") +
         " t** saves the Helsinki hub **" +
         carb.co2_saved_hub_tons.toLocaleString("en-US") +
         " t CO2e** (**EUR " +
@@ -1000,13 +986,13 @@
         "/yr** in direct compliance savings.";
     } else if (/forecast|shock|ml|backtest|mape|anomal|naive/.test(ql)) {
       intent = "forecast";
-      const anomDates = (fc.residual_anomalies || []).map((a) => a.date + " (" + a.residual_pct + "%)").join(", ");
+      const anomDates = anomList.map((a) => a.date + " (" + a.residual_pct + "%)").join(", ");
       answer =
         "**Benchmarked Machine Learning Forecast & Residual Anomalies**\n" +
         "- **Holdout Accuracy (12M Test Window):** Seasonal Fourier Ridge achieved **" +
         fc.ridge_backtest_mape_pct +
         "% MAPE** (MASE **" +
-        fc.ridge_mase +
+        fc.ridge_backtest_mase +
         "**) against the 12-Month Seasonal Naive benchmark (**" +
         fc.seasonal_naive_mape_pct +
         "% MAPE**, MASE **" +
@@ -1022,7 +1008,7 @@
         p.capacity_shock_pct +
         "%** capacity shock.\n" +
         "- **Deseasonalized Residual Isolation Forest:** Flagged **" +
-        (fc.residual_anomalies || []).length +
+        anomList.length +
         "** genuine shock events without false Q4 holiday alerts: " +
         anomDates +
         ".";
