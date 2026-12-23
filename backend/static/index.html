@@ -1,0 +1,1798 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AeroPost AI — Helsinki-Vantaa Air Cargo &amp; Posti Decision Support</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%2316337a'/%3E%3Cpath d='M12 4L18 20L12 16.5L6 20L12 4Z' fill='%23ffffff'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="/static/styles.css?v=47" />
+  </head>
+  <body>
+    <!-- FLOATING TOAST HOST -->
+    <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+    <!-- ================================================================
+         LOGIN & 2FA PORTAL (Architectural Nordic Split Layout)
+         ================================================================ -->
+    <div id="login-view" class="login-shell">
+      <div class="login-aside">
+        <div class="login-aside-top">
+          <div class="brand-lockup">
+            <span class="brand-emblem" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2L19 21L12 17L5 21L12 2Z" />
+              </svg>
+            </span>
+            <span class="brand-wordmark">AeroPost</span>
+            <span class="version-mono">v2.7</span>
+          </div>
+          <span class="coord-mono">EFHK · 60.3172° N, 24.9633° E</span>
+        </div>
+
+        <div class="login-aside-body">
+          <p class="aside-kicker">Nordic Air-to-Post Operations</p>
+          <h1 class="aside-headline">Cargo capacity, risk, and decarbonization intelligence for Helsinki-Vantaa.</h1>
+          <p id="login-sub" class="aside-lead">
+            Finnair Air Cargo &amp; Posti Group Decision Support System
+          </p>
+
+          <dl class="spec-ledger">
+            <div class="spec-row">
+              <dt>Operational Ledger</dt>
+              <dd class="mono">50,000 manifests · 18 HEL corridors</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Forecasting Engine</dt>
+              <dd class="mono">Stacked Ensemble · 500 Monte Carlo paths</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Risk &amp; Carbon</dt>
+              <dd class="mono">ISO 31000 VaR · GLEC v3.2 / EU ETS</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Security Baseline</dt>
+              <dd class="mono">OWASP ASVS 5.0 · 600k PBKDF2 · TOTP 2FA</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="login-aside-foot">
+          <span>Zero-CDN CSP</span>
+          <span>HttpOnly Revocable JWT</span>
+          <span>GDPR Art. 25</span>
+          <span>EU AI Act Art. 50</span>
+        </div>
+      </div>
+
+      <div class="login-main">
+        <div class="login-top-prefs">
+          <button type="button" class="ctrl-btn js-lang-toggle" title="Switch English / Suomi">EN</button>
+          <button type="button" class="ctrl-btn js-theme-toggle" title="Toggle Light / Dark Theme">Dark</button>
+        </div>
+
+        <div class="login-panel">
+          <div class="login-panel-head">
+            <h2>Sign in to AeroPost</h2>
+            <div class="step-track">
+              <span id="step-pill-1" class="step-pill active">1. PBKDF2 Auth</span>
+              <span class="step-sep">/</span>
+              <span id="step-pill-2" class="step-pill">2. 160-Bit TOTP QR</span>
+              <span class="step-sep">/</span>
+              <span class="step-pill">3. HttpOnly Session</span>
+            </div>
+          </div>
+
+          <div id="login-error" class="alert alert-error hidden"></div>
+
+          <!-- Step 1: Email & Password -->
+          <form id="login-step1-form" class="stack">
+            <div class="field">
+              <label for="login-email">Corporate Email</label>
+              <input id="login-email" type="email" required value="admin@posti.demo" autocomplete="username" />
+            </div>
+            <div class="field">
+              <label for="login-password">Password (PBKDF2-HMAC-SHA256 · 600,000 iterations)</label>
+              <input id="login-password" type="password" required value="Admin2026!" autocomplete="current-password" />
+            </div>
+            <div class="quick-fill-row">
+              <button type="button" id="btn-fill-admin" class="btn-subtle">Fill Admin Sandbox</button>
+              <button type="button" id="btn-fill-analyst" class="btn-subtle">Fill Analyst Sandbox</button>
+            </div>
+            <button id="btn-step1" type="submit" class="btn btn-primary btn-full">
+              Continue to RFC 6238 TOTP 2FA →
+            </button>
+          </form>
+
+          <!-- Step 2: RFC 6238 TOTP QR & 6-Digit Verification -->
+          <form id="login-step2-form" class="stack hidden">
+            <div class="qr-box">
+              <p class="qr-title">Scan with Google Authenticator or Microsoft Authenticator</p>
+              <img id="totp-qr-img" class="qr-img" alt="RFC 6238 TOTP QR Code" />
+              <p id="totp-account-meta" class="muted small mono"></p>
+            </div>
+            <div class="field">
+              <label for="totp-input">6-Digit Rotating TOTP Code</label>
+              <input id="totp-input" type="text" inputmode="numeric" maxlength="6" placeholder="123456" class="totp-input mono" required />
+            </div>
+            <div class="row-gap">
+              <button id="btn-back-step1" type="button" class="btn btn-outline">← Back</button>
+              <button id="btn-step2" type="submit" class="btn btn-primary flex-1">Verify 2FA &amp; Sign In</button>
+            </div>
+          </form>
+
+          <div class="divider"><span>Thesis Grading &amp; Advisor Shortcut</span></div>
+
+          <button id="btn-guest-demo" type="button" class="btn btn-outline btn-full">
+            Thesis Advisor Quick Preview (Read-Only Guest)
+          </button>
+
+          <details class="sandbox-disclosure">
+            <summary class="demo-title">Local Sandbox Credentials (160-Bit RFC 6238 TOTP)</summary>
+            <div class="sandbox-body mono">
+              <div><strong>Admin:</strong> <code>admin@posti.demo</code> / <code>Admin2026!</code></div>
+              <div class="muted">TOTP: <code>NBSWY3DPEB3W64TMMQ2GC3TBNR2XG2LP</code></div>
+              <div class="mt-6"><strong>Analyst:</strong> <code>analyst@posti.demo</code> / <code>Analyst2026!</code></div>
+              <div class="muted">TOTP: <code>KRSXG5CTMVRXEZLUNFXGO43FNR2GS3DF</code></div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================================================================
+         MAIN APPLICATION WORKSPACE (Fixed Left Navigation Rail + Single-Row Topbar)
+         ================================================================ -->
+    <div id="app-view" class="app-shell hidden">
+      <!-- Fixed Left Navigation Rail -->
+      <aside class="nav-rail" aria-label="Primary Navigation">
+        <div class="rail-brand">
+          <div class="brand-lockup">
+            <span class="brand-emblem" aria-hidden="true">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2L19 21L12 17L5 21L12 2Z" />
+              </svg>
+            </span>
+            <span class="brand-wordmark">AeroPost</span>
+            <span class="version-mono">v2.7</span>
+          </div>
+        </div>
+
+        <nav class="rail-nav" role="tablist">
+          <div class="nav-group">
+            <div class="nav-group-label" data-i18n-group="overview">Overview</div>
+            <button type="button" class="tab-btn active" data-tab="mission" role="tab">
+              <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/>
+              </svg>
+              <span class="nav-label">Mission Brief</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="command" role="tab">
+              <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+              </svg>
+              <span class="nav-label">50K Command Center</span>
+            </button>
+          </div>
+
+          <div class="nav-group">
+            <div class="nav-group-label" data-i18n-group="intelligence">Strategy &amp; Risk</div>
+            <button type="button" class="tab-btn" data-tab="strategy" role="tab">
+              <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>
+              </svg>
+              <span class="nav-label">AI ML Strategy</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="riskmgr" role="tab">
+              <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+              <span class="nav-label">Risk Manager</span>
+            </button>
+          </div>
+
+          <div class="nav-group">
+            <div class="nav-group-label" data-i18n-group="analytics">Macro Analytics</div>
+            <button type="button" class="tab-btn" data-tab="network" role="tab">
+              <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+              </svg>
+              <span class="nav-label">Network &amp; Modes</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="posti" role="tab">
+              <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="7.5" cy="15.5" r="2"/><circle cx="11.5" cy="11.5" r="2"/><circle cx="16.5" cy="7.5" r="2"/><path d="M3 3v18h18"/>
+              </svg>
+              <span class="nav-label">Posti Correlator</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="forecast" role="tab">
+              <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-7"/>
+              </svg>
+              <span class="nav-label">Forecast &amp; Carbon</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="copilot" role="tab">
+              <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+              <span class="nav-label">Strategy Copilot</span>
+            </button>
+          </div>
+
+          <div class="nav-group">
+            <div class="nav-group-label" data-i18n-group="governance">Governance</div>
+            <button type="button" class="tab-btn" data-tab="governance" role="tab">
+              <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+              <span class="nav-label">Security &amp; Audit</span>
+            </button>
+          </div>
+        </nav>
+
+        <div class="rail-footer">
+          <button id="btn-rail-scenarios" type="button" class="rail-util-btn">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+            </svg>
+            <span class="rail-util-label">Scenarios &amp; CSV</span>
+          </button>
+
+          <div class="rail-user-row">
+            <div id="user-badge" class="rail-user-meta"></div>
+            <button id="btn-logout" type="button" class="icon-btn" title="Sign Out">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Main Workspace Column -->
+      <div class="main-column">
+        <!-- Single-Row 52px Minimal Topbar -->
+        <header class="topbar">
+          <div class="topbar-left">
+            <h1 id="topbar-page-title" class="topbar-section-title">Mission Brief</h1>
+            <button id="btn-toggle-provenance" type="button" class="status-chip" title="View dataset provenance notice">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="provenance-chip-label">70M Proxy · 50K SQL</span>
+            </button>
+          </div>
+
+          <div class="topbar-right">
+            <button id="btn-open-scenarios" type="button" class="ctrl-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+              </svg>
+              <span class="ctrl-label">Scenarios</span>
+              <span id="scenario-active-dot" class="active-pip hidden" aria-hidden="true"></span>
+            </button>
+            <button id="btn-open-mission" type="button" class="ctrl-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+              </svg>
+              <span class="ctrl-label">Brief</span>
+            </button>
+            <button id="btn-open-guide" type="button" class="ctrl-btn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+              <span class="ctrl-label">Guide</span>
+            </button>
+            <button id="btn-export-json" type="button" class="ctrl-btn" title="Export Executive JSON">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span class="ctrl-label">JSON</span>
+            </button>
+            <span class="topbar-sep" aria-hidden="true"></span>
+            <button id="btn-lang-toggle" type="button" class="ctrl-btn mono js-lang-toggle" title="Switch English / Suomi">EN</button>
+            <button id="btn-theme-toggle" type="button" class="ctrl-btn js-theme-toggle" title="Toggle Light / Dark Theme">Dark</button>
+          </div>
+        </header>
+
+        <!-- Main Canvas -->
+        <main class="canvas">
+          <!-- Expandable Provenance & Action Alerts -->
+          <div id="provenance-banner" class="alert alert-info hidden"></div>
+          <div id="action-banner" class="alert hidden"></div>
+
+          <!-- Slim Collapsible Contextual Section Guide Strip (Collapsed by default so data leads above the fold) -->
+          <div id="section-guide-bar" class="guide-ribbon" aria-live="polite">
+            <div class="guide-ribbon-head">
+              <div class="guide-ribbon-left">
+                <span class="guide-badge">Guide</span>
+                <strong id="guide-sec-title" class="guide-sec-title">Mission Brief</strong>
+                <span id="guide-sec-purpose" class="guide-sec-purpose"></span>
+              </div>
+              <div class="guide-ribbon-actions">
+                <button id="btn-toggle-guide" type="button" class="guide-mini-btn">Show Guide</button>
+                <button id="btn-start-tour" type="button" class="guide-mini-btn">Tour</button>
+                <button id="btn-open-guide-inline" type="button" class="guide-mini-btn">Manual</button>
+              </div>
+            </div>
+            <div id="guide-sec-body" class="guide-ribbon-body hidden">
+              <div id="guide-sec-steps" class="guide-steps-grid"></div>
+              <div id="guide-sec-tip" class="guide-tip-bar"></div>
+            </div>
+          </div>
+
+          <!-- Contextual 12-Scenario Selector & Reference Strip (Shown on IQ1–IQ4 macro analytics tabs) -->
+          <div id="macro-controls-bar" class="macro-toolbar-stack hidden">
+            <div class="macro-toolbar">
+              <div class="macro-toolbar-left">
+                <span class="toolbar-lbl" id="macro-scen-lbl">Scenario (12)</span>
+                <select id="macro-scenario-select" class="explorer-select macro-scen-select" aria-label="Select macro scenario"></select>
+                <button type="button" id="btn-macro-reset-base" class="btn btn-outline small-btn">Baseline</button>
+              </div>
+              <div class="macro-toolbar-right">
+                <button id="btn-animate-demo" type="button" class="btn btn-outline small-btn" title="Cycle through verified real-world disruption and decarbonization scenarios">Play Demo</button>
+                <button id="btn-inline-sliders" type="button" class="btn btn-outline small-btn">All 12 &amp; Sliders…</button>
+              </div>
+            </div>
+            <div id="macro-scenario-ref-bar" class="macro-ref-strip">
+              <div class="macro-ref-copy">
+                <span id="macro-ref-code" class="meta-tag mono">SCN-01</span>
+                <span id="macro-ref-basis" class="macro-ref-text"></span>
+                <span id="macro-ref-source" class="macro-ref-src mono"></span>
+              </div>
+              <button id="btn-macro-jump-risk" type="button" class="guide-mini-btn">Stress in Risk Manager →</button>
+            </div>
+          </div>
+
+          <!-- Unified Hairline 4-Column Macro KPI Strip (Shown ONLY on macro IQ1–IQ4 tabs) -->
+          <section id="macro-kpi-strip" class="metric-strip kpi-grid hidden">
+            <div class="metric-cell kpi-card">
+              <div class="kpi-title">Finnair Cargo (Latest 12M)</div>
+              <div id="kpi-cargo" class="kpi-value mono">—</div>
+              <div id="kpi-cargo-sub" class="kpi-sub">—</div>
+              <div id="spark-cargo" class="spark-host"></div>
+            </div>
+
+            <div class="metric-cell kpi-card">
+              <div class="kpi-title">Belly vs. RFS Modal Split</div>
+              <div id="kpi-modes" class="kpi-value mono">—</div>
+              <div id="kpi-modes-sub" class="kpi-sub">—</div>
+              <div id="spark-modes" class="spark-host"></div>
+            </div>
+
+            <div class="metric-cell kpi-card">
+              <div id="kpi-corr-title" class="kpi-title">Posti Correlation (N=23)</div>
+              <div id="kpi-corr" class="kpi-value mono">—</div>
+              <div id="kpi-corr-sub" class="kpi-sub">—</div>
+              <div id="spark-corr" class="spark-host"></div>
+            </div>
+
+            <div class="metric-cell kpi-card">
+              <div id="kpi-ets-title" class="kpi-title">Posti Intra-EEA EU ETS Savings</div>
+              <div id="kpi-ets" class="kpi-value mono">—</div>
+              <div id="kpi-ets-sub" class="kpi-sub">—</div>
+              <div id="spark-ets" class="spark-host"></div>
+            </div>
+          </section>
+
+          <!-- ============================================================
+               TAB 1: PROJECT MISSION & COMPANY IMPACT BRIEF
+               ============================================================ -->
+          <section id="tab-mission" class="tab-panel">
+            <div class="page-head">
+              <div class="page-head-copy">
+                <h2 class="page-title mission-headline">De-Risking &amp; Decarbonizing Nordic Air-to-Post Logistics</h2>
+                <p class="page-sub">
+                  Live data-synced mission brief bridging Finnair Cargo's Helsinki-Vantaa airlift hub and Posti Group's national parcel profitability.
+                </p>
+              </div>
+              <div class="page-head-actions">
+                <span id="ms-live-stamp" class="meta-tag mono">50,000 rows · Score 93/100</span>
+                <button id="btn-ms-copy" type="button" class="btn btn-outline small-btn">Copy Brief</button>
+                <button id="btn-ms-download" type="button" class="btn btn-primary small-btn">Export .md</button>
+              </div>
+            </div>
+
+            <!-- Stakeholder Perspective Panel -->
+            <div class="panel">
+              <div class="panel-bar">
+                <span class="mission-lens-lbl toolbar-lbl">Perspective</span>
+                <div id="ms-lens-group" class="seg-group">
+                  <button type="button" class="seg-btn ms-lens-btn active" data-lens="executive">Executive Boardroom</button>
+                  <button type="button" class="seg-btn ms-lens-btn" data-lens="posti">Posti Group Operations</button>
+                  <button type="button" class="seg-btn ms-lens-btn" data-lens="finnair">Finnair Cargo Network</button>
+                  <button type="button" class="seg-btn ms-lens-btn" data-lens="examiner">Haaga-Helia Evaluator</button>
+                </div>
+              </div>
+              <div id="ms-lens-brief" class="mission-lens-card"></div>
+            </div>
+
+            <!-- End-to-End Value-Chain Diagram (Theme-Aware SVG) -->
+            <div class="card">
+              <div class="card-head-flex">
+                <div>
+                  <h3 class="card-title">End-to-End Value-Chain Architecture</h3>
+                  <p class="muted tiny">Causal telemetry flow from Helsinki-Vantaa airlift capacity to Posti Group EBIT, decarbonization, and ISO 31000 governance</p>
+                </div>
+                <span class="meta-tag mono">4-Stage Live Sync</span>
+              </div>
+              <div id="ms-flow-svg" class="chart-host"></div>
+            </div>
+
+            <!-- Affected Companies Comparison -->
+            <div class="two-grid">
+              <div class="card company-card">
+                <div class="company-head">
+                  <div>
+                    <span class="section-kicker">Downstream · Primary Affected Company</span>
+                    <h3 class="company-title">Posti Group Oyj</h3>
+                  </div>
+                  <span class="meta-tag mono">5 Sorting Hubs</span>
+                </div>
+                <p class="muted small">
+                  Finland's national postal and parcel operator relies on Helsinki-Vantaa international airlift feeding Vantaa, Lieto, Tampere, Oulu, and Kuopio sorting hubs.
+                </p>
+                <div id="ms-posti-metrics" class="two-grid-compact"></div>
+                <div class="company-section-lbl">Operational Vulnerabilities Addressed</div>
+                <ul class="gd-list">
+                  <li><strong>Airlift Coupling:</strong> Quantifies co-movement between Finnair cargo and Posti international parcels (<strong id="ms-inline-r" class="mono">r = 0.923</strong>, YoY <strong id="ms-inline-yoy" class="mono">r = 0.709</strong>) and EBIT margin (<strong id="ms-inline-ebit" class="mono">r = 0.809</strong>).</li>
+                  <li><strong>Peak &amp; Strike Preparedness:</strong> Supports 90-day advance Q4 Block Space Agreement sizing and 50K classifier delay triage.</li>
+                  <li><strong>EU ETS Cost Attribution:</strong> Isolates Posti's exact share of intra-EEA air-to-RFS carbon compliance savings separate from CORSIA.</li>
+                </ul>
+                <div class="company-mission-box">
+                  <strong>Mission for Posti:</strong> Protect operating EBIT margins, keep On-Time SLA above 89% during winter/Q4 peaks, and decarbonize European cross-border lanes via electric RFS feeders.
+                </div>
+              </div>
+
+              <div class="card company-card">
+                <div class="company-head">
+                  <div>
+                    <span class="section-kicker">Upstream · Hub Carrier Partner</span>
+                    <h3 class="company-title">Finnair Cargo Oy &amp; HEL Hub</h3>
+                  </div>
+                  <span class="meta-tag mono">18 Corridors</span>
+                </div>
+                <p class="muted small">
+                  Widebody A350/A330 belly capacity and European Road Feeder Services form the Nordic bridge linking North America, Europe, and Northeast Asia via Helsinki.
+                </p>
+                <div id="ms-finnair-metrics" class="two-grid-compact"></div>
+                <div class="company-section-lbl">Network Challenges Addressed</div>
+                <ul class="gd-list">
+                  <li><strong>Post-2022 Airspace Pivot:</strong> Contrasts rerouted Northeast Asia pressure against North Atlantic (JFK, DFW, ORD) and European RFS expansion.</li>
+                  <li><strong>Yield &amp; Mix Optimization:</strong> Uses 18-route ML quadrants to prioritize cold-chain Pharma (€5,200/t) and Nordic Electronics.</li>
+                  <li><strong>Dual Carbon Accounting:</strong> Separates EU ETS intra-EEA belly cargo from ICAO CORSIA long-haul traffic under GLEC v3.2 / ISO 14083.</li>
+                </ul>
+                <div class="company-mission-box">
+                  <strong>Mission for Finnair Cargo:</strong> Maximize widebody belly yield on resilient trans-Atlantic lanes while migrating short-haul European feeders onto electric RFS fleets.
+                </div>
+              </div>
+            </div>
+
+            <!-- Strategic Pillars + Clean Neutral Presenter Notes -->
+            <div class="two-grid">
+              <div class="card stack">
+                <div class="card-head-flex">
+                  <h3 class="card-title">Core Platform Pillars</h3>
+                  <span class="meta-tag mono">ASVS 5.0 · GLEC v3.2</span>
+                </div>
+                <div class="pillar-grid">
+                  <div class="pillar-box">
+                    <span class="pillar-num mono">01</span>
+                    <strong>Predictive Foresight</strong>
+                    <p>Scikit-learn stacked ensembles, 500-path Monte Carlo confidence bands, and 50K shipment delay classifiers.</p>
+                  </div>
+                  <div class="pillar-box">
+                    <span class="pillar-num mono">02</span>
+                    <strong>Credible Decarbonization</strong>
+                    <p>Corridor-matched GLEC v3.2 / ISO 14083 accounting separating intra-EEA EU ETS from CORSIA.</p>
+                  </div>
+                  <div class="pillar-box">
+                    <span class="pillar-num mono">03</span>
+                    <strong>Proactive Risk Shield</strong>
+                    <p>Persistent SQLite ISO 31000 inherent-to-residual VaR register with 12 source-referenced stress &amp; resilience scenarios and 3D VaR towers.</p>
+                  </div>
+                  <div class="pillar-box">
+                    <span class="pillar-num mono">04</span>
+                    <strong>Verifiable Governance</strong>
+                    <p>OWASP ASVS 5.0 Level 2 auth, GDPR Art. 25 zero-PII scanning, and EU AI Act Art. 50 JSON grounding.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div class="card stack">
+                <div class="card-head-flex">
+                  <div>
+                    <h3 class="card-title">Presenter Notes &amp; Talking Points</h3>
+                    <p class="muted tiny">Automatically appended to copied and exported Markdown briefs</p>
+                  </div>
+                  <button id="btn-ms-reset-note" type="button" class="btn-subtle">Restore Default</button>
+                </div>
+                <textarea id="ms-custom-notes" rows="7" class="smart-note-area">• Key Takeaway for Posti Leadership: Shifting 25% of intra-EEA European air cargo to electric RFS + pre-booking Q4 BSAs delivers strong EBIT resilience while slashing Scope 3 emissions.
+• Key Proof Point for Evaluators: Every AI claim is grounded in verified JSON telemetry, backed by 16/16 automated security, ML & 12-scenario tests, 50,000 SQLite records, and zero-CDN CSP compliance.
+• Next Real-World Step: Replace the 70-month schema-aligned proxy baseline via Admin CSV Upload with live Finnair & Posti ERP feeds under production HTTPS/TLS 1.3.</textarea>
+                <div class="row-gap-center">
+                  <button id="btn-ms-jump-strategy" type="button" class="btn-subtle">Open AI ML Strategy →</button>
+                  <button id="btn-ms-jump-risk" type="button" class="btn-subtle">Open Risk Manager →</button>
+                  <button id="btn-ms-jump-cmd" type="button" class="btn-subtle">Open 50K Command Center →</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============================================================
+               TAB 2: ENTERPRISE ISO 31000 RISK MANAGER
+               ============================================================ -->
+          <section id="tab-riskmgr" class="tab-panel hidden">
+            <div class="page-head">
+              <div class="page-head-copy">
+                <h2 class="page-title ai-headline">Supply Chain Risk Manager</h2>
+                <p id="rm-scenario-desc" class="page-sub">
+                  ISO 31000 inherent vs. residual Value-at-Risk posture across Helsinki-Vantaa and Posti hubs.
+                </p>
+              </div>
+              <div class="page-head-actions">
+                <span id="rm-scenario-badge" class="meta-tag mono">Normal Baseline</span>
+                <button id="rm-export-csv" type="button" class="btn btn-outline small-btn">Export Risk CSV</button>
+                <button id="btn-rm-toggle-new" type="button" class="btn btn-primary small-btn">+ Log Risk</button>
+              </div>
+            </div>
+
+            <!-- 12-Scenario ISO 31000 Stress & Resilience Library Panel -->
+            <div class="panel">
+              <div class="panel-bar rm-scen-bar">
+                <div class="rm-scen-bar-left">
+                  <span class="rm-stress-lbl toolbar-lbl">Stress &amp; Resilience Scenarios (12)</span>
+                  <div id="rm-domain-filter" class="seg-group">
+                    <button type="button" class="seg-btn active" data-rdom="ALL">All 12</button>
+                    <button type="button" class="seg-btn" data-rdom="Geopolitical">Geopolitical</button>
+                    <button type="button" class="seg-btn" data-rdom="Operations">Operations</button>
+                    <button type="button" class="seg-btn" data-rdom="Climate & Policy">Climate &amp; Policy</button>
+                    <button type="button" class="seg-btn" data-rdom="Commercial">Commercial</button>
+                  </div>
+                </div>
+                <button id="btn-rm-sync-macro" type="button" class="btn btn-outline small-btn">Sync to Macro Model →</button>
+              </div>
+
+              <div id="rm-scenario-btns" class="rm-scen-grid"></div>
+
+              <div id="rm-scenario-ref" class="scen-ref-strip">
+                <div class="scen-ref-main">
+                  <div class="scen-ref-line">
+                    <span class="scen-ref-kicker mono">VERIFIED BASIS</span>
+                    <span id="rm-ref-basis" class="scen-ref-basis">—</span>
+                  </div>
+                  <div class="scen-ref-line">
+                    <span class="scen-ref-kicker mono">PRIMARY SOURCE</span>
+                    <span id="rm-ref-source" class="scen-ref-source mono">—</span>
+                  </div>
+                </div>
+                <div id="rm-ref-meta" class="scen-ref-badges"></div>
+              </div>
+
+              <!-- Unified Hairline VaR KPI Strip -->
+              <div class="metric-strip metric-strip-5 risk-summary-strip">
+                <div class="metric-cell metric-ring-cell">
+                  <div id="rm-posture-ring" class="ring-compact"></div>
+                  <div>
+                    <div class="kpi-title">Risk Reduction</div>
+                    <div id="rm-reduction-badge" class="kpi-sub mono">−0% reduced</div>
+                  </div>
+                </div>
+                <div class="metric-cell">
+                  <div class="kpi-title">Inherent Exposure</div>
+                  <div id="rm-kpi-inh" class="kpi-value mono">—</div>
+                  <div id="rm-kpi-inh-sub" class="kpi-sub">Avg Inherent Score —</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="kpi-title">Value Protected</div>
+                  <div id="rm-kpi-mit" class="kpi-value mono text-green">—</div>
+                  <div id="rm-kpi-mit-sub" class="kpi-sub">Avg Control Progress —</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="kpi-title">Residual Value-at-Risk</div>
+                  <div id="rm-kpi-res" class="kpi-value mono">—</div>
+                  <div id="rm-kpi-res-sub" class="kpi-sub">Avg Residual Score —</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="kpi-title">Active Severity Mix</div>
+                  <div id="rm-sev-pills" class="rm-sev-row"></div>
+                  <div id="rm-stress-delta" class="kpi-sub mono">Stress Delta: €0</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 5x5 Matrix (3D Towers / 2D Matrix) + Category Exposure -->
+            <div class="two-grid">
+              <div class="card">
+                <div class="card-head-flex">
+                  <div>
+                    <h3 class="card-title">5×5 ISO 31000 Risk Landscape</h3>
+                    <p class="muted tiny">Drag to orbit 3D VaR towers · Click any tower or bubble to filter</p>
+                  </div>
+                  <div class="row-gap">
+                    <div class="seg-group" id="rm-matrix-view">
+                      <button type="button" class="seg-btn active" data-mview="3d">3D Towers</button>
+                      <button type="button" class="seg-btn" data-mview="2d">2D Matrix</button>
+                    </div>
+                    <div class="seg-group" id="rm-matrix-mode">
+                      <button type="button" class="seg-btn active" data-mmode="residual">Residual</button>
+                      <button type="button" class="seg-btn" data-mmode="inherent">Inherent</button>
+                    </div>
+                  </div>
+                </div>
+                <div id="rm-heatmap-3d" class="viz3d-host viz3d-host-md"></div>
+                <div id="rm-heatmap-5x5" class="chart-host hidden"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head-flex">
+                  <div>
+                    <h3 class="card-title">Inherent vs. Residual Exposure by Category (€M)</h3>
+                    <p class="muted tiny">Financial Value-at-Risk shielded across all 6 enterprise risk domains</p>
+                  </div>
+                </div>
+                <div id="rm-category-chart" class="chart-host"></div>
+              </div>
+            </div>
+
+            <!-- Persistent SQLite Risk Register -->
+            <div class="card stack">
+              <div class="card-head-flex">
+                <div>
+                  <h3 class="card-title">Enterprise Risk Register</h3>
+                  <p id="rm-reg-meta" class="muted tiny">Loading enterprise risks…</p>
+                </div>
+                <div class="explorer-controls">
+                  <select id="rm-f-cat" class="explorer-select">
+                    <option value="ALL">All Categories</option>
+                    <option value="Single-Carrier">Single-Carrier</option>
+                    <option value="Geopolitical">Geopolitical</option>
+                    <option value="Operational">Operational</option>
+                    <option value="Sustainability / EU ETS">Sustainability / EU ETS</option>
+                    <option value="Financial">Financial</option>
+                    <option value="Cyber / GDPR">Cyber / GDPR</option>
+                  </select>
+                  <select id="rm-f-sev" class="explorer-select">
+                    <option value="ALL">All Severities</option>
+                    <option value="Critical">Critical (20–25)</option>
+                    <option value="High">High (15–16)</option>
+                    <option value="Medium">Medium (8–12)</option>
+                    <option value="Low">Low (1–6)</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- Collapsible Log New Risk Form -->
+              <form id="rm-new-form" class="rm-new-form hidden">
+                <div class="rm-form-grid">
+                  <div class="field rm-col-2">
+                    <label for="rm-in-title">Risk Title</label>
+                    <input id="rm-in-title" type="text" required placeholder="e.g., Baltic Sea Subsea Cable / Customs IT Outage" />
+                  </div>
+                  <div class="field">
+                    <label for="rm-in-cat">Category</label>
+                    <select id="rm-in-cat" class="explorer-select full-w">
+                      <option value="Operational">Operational</option>
+                      <option value="Single-Carrier">Single-Carrier</option>
+                      <option value="Geopolitical">Geopolitical</option>
+                      <option value="Sustainability / EU ETS">Sustainability / EU ETS</option>
+                      <option value="Financial">Financial</option>
+                      <option value="Cyber / GDPR">Cyber / GDPR</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="rm-in-owner">Risk Owner</label>
+                    <input id="rm-in-owner" type="text" required value="VP Supply Chain Risk" />
+                  </div>
+                  <div class="field">
+                    <label for="rm-in-corr">Corridor Scope</label>
+                    <select id="rm-in-corr" class="explorer-select full-w">
+                      <option value="All Hubs">All Hubs</option>
+                      <option value="Europe">Europe</option>
+                      <option value="North Atlantic">North Atlantic</option>
+                      <option value="Asia">Asia</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="rm-in-exp">Inherent Exposure (€M)</label>
+                    <input id="rm-in-exp" type="number" min="0.1" max="200" step="0.5" value="6.5" required />
+                  </div>
+                  <div class="field">
+                    <label for="rm-in-il">Inherent L (1–5)</label>
+                    <input id="rm-in-il" type="number" min="1" max="5" value="4" required />
+                  </div>
+                  <div class="field">
+                    <label for="rm-in-ii">Inherent I (1–5)</label>
+                    <input id="rm-in-ii" type="number" min="1" max="5" value="4" required />
+                  </div>
+                  <div class="field">
+                    <label for="rm-in-rl">Residual L (1–5)</label>
+                    <input id="rm-in-rl" type="number" min="1" max="5" value="3" required />
+                  </div>
+                  <div class="field">
+                    <label for="rm-in-ri">Residual I (1–5)</label>
+                    <input id="rm-in-ri" type="number" min="1" max="5" value="3" required />
+                  </div>
+                  <div class="field rm-col-4">
+                    <label for="rm-in-plan">Mitigation &amp; Contingency Plan</label>
+                    <input id="rm-in-plan" type="text" required placeholder="Describe concrete contingency contracts, backups, or technical controls…" />
+                  </div>
+                </div>
+                <div class="row-gap-center">
+                  <button type="submit" class="btn btn-primary small-btn">Save Risk to Register</button>
+                  <button id="btn-rm-cancel-new" type="button" class="btn btn-outline small-btn">Cancel</button>
+                  <span class="muted tiny">Admin &amp; Analyst persist to SQLite (audited); Guest previews locally.</span>
+                </div>
+              </form>
+
+              <div class="table-wrap">
+                <table class="data-table compact">
+                  <thead>
+                    <tr>
+                      <th>Code</th>
+                      <th>Risk Factor &amp; Mitigation Plan</th>
+                      <th>Category &amp; Owner</th>
+                      <th>Score</th>
+                      <th>Residual VaR</th>
+                      <th>Control</th>
+                      <th>Status</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="rm-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============================================================
+               TAB 3: AI ML STRATEGIC DIRECTION STUDIO
+               ============================================================ -->
+          <section id="tab-strategy" class="tab-panel hidden">
+            <div class="page-head">
+              <div class="page-head-copy">
+                <h2 id="ml-verdict-headline" class="page-title">AI ML Strategic Direction</h2>
+                <p id="ml-verdict-sub" class="page-sub">
+                  Scikit-learn stacked ensemble, 500-path Monte Carlo simulation, and 50K shipment classifier.
+                </p>
+              </div>
+              <div class="page-head-actions">
+                <span id="ml-compute-pill" class="meta-tag mono">500 MC paths</span>
+              </div>
+            </div>
+
+            <!-- Unified Strategic Verdict Strip + Roadmaps + Levers -->
+            <div class="panel">
+              <div class="metric-strip metric-strip-5">
+                <div class="metric-cell metric-ring-cell">
+                  <div id="ml-health-gauge" class="ring-compact"></div>
+                  <div>
+                    <div class="kpi-title">Health Index</div>
+                    <div id="ml-radar-delta" class="kpi-sub mono">+0.0 pts</div>
+                  </div>
+                </div>
+                <div class="metric-cell">
+                  <div class="kpi-title">24M Incremental Revenue</div>
+                  <div id="ml-roi-rev" class="kpi-value mono">—</div>
+                  <div id="ml-roi-rev-sub" class="kpi-sub">—</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="kpi-title">Posti EBIT Lift</div>
+                  <div id="ml-roi-ebit" class="kpi-value mono text-green">—</div>
+                  <div id="ml-roi-ebit-sub" class="kpi-sub">—</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="kpi-title">Decarbonization Impact</div>
+                  <div id="ml-roi-co2" class="kpi-value mono">—</div>
+                  <div id="ml-roi-co2-sub" class="kpi-sub">—</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="kpi-title">Monte Carlo Win Prob</div>
+                  <div id="ml-roi-prob" class="kpi-value mono">—</div>
+                  <div class="kpi-sub">500 paths vs Baseline</div>
+                </div>
+              </div>
+
+              <!-- 4 Strategic Roadmaps -->
+              <div class="panel-section">
+                <div id="ml-roadmap-grid" class="ai-roadmap-grid"></div>
+              </div>
+
+              <!-- 5 Strategic Levers -->
+              <div class="ai-levers-bar">
+                <div class="ai-lever">
+                  <div class="ai-lever-head"><span>RFS Electrification</span><strong id="ml-v-rfs" class="mono">25%</strong></div>
+                  <input id="ml-sl-rfs" type="range" min="0" max="40" step="1" value="25" />
+                </div>
+                <div class="ai-lever">
+                  <div class="ai-lever-head"><span>N. Atlantic &amp; Pharma</span><strong id="ml-v-atl" class="mono">18%</strong></div>
+                  <input id="ml-sl-atl" type="range" min="0" max="35" step="1" value="18" />
+                </div>
+                <div class="ai-lever">
+                  <div class="ai-lever-head"><span>Q4 BSA Pre-Booking</span><strong id="ml-v-bsa" class="mono">22%</strong></div>
+                  <input id="ml-sl-bsa" type="range" min="0" max="35" step="1" value="22" />
+                </div>
+                <div class="ai-lever">
+                  <div class="ai-lever-head"><span>Yield Mix Lift</span><strong id="ml-v-yld" class="mono">9%</strong></div>
+                  <input id="ml-sl-yld" type="range" min="0" max="20" step="1" value="9" />
+                </div>
+                <div class="ai-lever">
+                  <div class="ai-lever-head"><span>Horizon</span><strong id="ml-v-hor" class="mono">24M</strong></div>
+                  <input id="ml-sl-hor" type="range" min="12" max="36" step="6" value="24" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 500-Path Monte Carlo Prediction Fan (Unified Theme-Aware Card) -->
+            <div class="card">
+              <div class="card-head-flex">
+                <div>
+                  <h3 class="card-title">Monte Carlo Ensemble Prediction Fan (500 Paths · P10 / P50 / P90)</h3>
+                  <p class="muted tiny">Stacked Ridge, Random Forest &amp; Gradient Boosting — hover timeline to inspect confidence intervals</p>
+                </div>
+                <div class="seg-group" id="ml-fan-metric">
+                  <button type="button" class="seg-btn active" data-fmetric="tons">Cargo Tonnage (t)</button>
+                  <button type="button" class="seg-btn" data-fmetric="rev">Revenue (€M)</button>
+                  <button type="button" class="seg-btn" data-fmetric="ebit">Posti EBIT (%)</button>
+                </div>
+              </div>
+              <div id="ml-fan-chart" class="chart-host chart-host-tall"></div>
+            </div>
+
+            <!-- 5-Axis Strategic Radar + 18-Route ML Quadrant -->
+            <div class="two-grid">
+              <div class="card">
+                <div class="card-head-flex">
+                  <div>
+                    <h3 class="card-title">5-Axis Strategic Radar</h3>
+                    <p class="muted tiny">Baseline vs. active strategic direction (0–100)</p>
+                  </div>
+                </div>
+                <div id="ml-radar-chart" class="chart-host"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head-flex">
+                  <div>
+                    <h3 class="card-title">18-Route ML Direction Space</h3>
+                    <p class="muted tiny">CAGR × Yield × CO₂e · Drag 3D cube or click any route to run ML inference</p>
+                  </div>
+                  <div class="row-gap">
+                    <div class="quad-legend">
+                      <span class="ql ql-scale">Scale Up</span>
+                      <span class="ql ql-rfs">Electrify</span>
+                      <span class="ql ql-hedge">Protect</span>
+                      <span class="ql ql-opt">Optimize</span>
+                    </div>
+                    <div class="seg-group" id="ml-quad-view">
+                      <button type="button" class="seg-btn active" data-qview="3d">3D Cube</button>
+                      <button type="button" class="seg-btn" data-qview="2d">2D Plot</button>
+                    </div>
+                  </div>
+                </div>
+                <div id="ml-quadrant-3d" class="viz3d-host viz3d-host-sm"></div>
+                <div id="ml-quadrant-chart" class="chart-host hidden"></div>
+              </div>
+            </div>
+
+            <!-- Prioritized Boardroom Actions -->
+            <div class="card">
+              <div class="card-head-flex">
+                <div>
+                  <h3 class="card-title">Prioritized Executive Direction Actions</h3>
+                  <p class="muted tiny">Synthesized from route regressions, 50K classifier diagnostics, and Monte Carlo ROI</p>
+                </div>
+              </div>
+              <div id="ml-actions-grid" class="two-grid"></div>
+            </div>
+
+            <!-- Scikit-Learn Model Arena + Live Shipment ML Predictor -->
+            <div class="two-grid">
+              <div class="card stack">
+                <div class="card-head-flex">
+                  <div>
+                    <h3 class="card-title">Scikit-Learn Model Arena (12M Holdout)</h3>
+                    <p id="ml-clf-meta" class="muted tiny">Loading holdout diagnostics…</p>
+                  </div>
+                  <span id="ml-auc-pill" class="meta-tag mono">ROC-AUC —</span>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table compact">
+                    <thead>
+                      <tr>
+                        <th>Model</th>
+                        <th>Weight</th>
+                        <th>MAPE %</th>
+                        <th>RMSE (t)</th>
+                        <th>MASE</th>
+                        <th>R²</th>
+                      </tr>
+                    </thead>
+                    <tbody id="ml-arena-body"></tbody>
+                  </table>
+                </div>
+                <hr class="sep" />
+                <div>
+                  <h4 class="sub-card-title">50K Disruption Classifier — Permutation Importance</h4>
+                  <div id="ml-importance-bars" class="rank-list"></div>
+                </div>
+              </div>
+
+              <div class="card stack">
+                <div class="card-head-flex">
+                  <div>
+                    <h3 class="card-title">Live Shipment Risk Simulator</h3>
+                    <p class="muted tiny">Real-time inference on the 50,000-row HistGradientBoostingClassifier</p>
+                  </div>
+                  <code class="meta-tag">POST /predict-shipment</code>
+                </div>
+
+                <form id="ml-sim-form" class="sim-grid">
+                  <div class="field">
+                    <label for="sim-route">Corridor Route</label>
+                    <select id="sim-route" class="explorer-select full-w">
+                      <option value="HEL-NRT">HEL-NRT · Tokyo (Asia)</option>
+                      <option value="HEL-ICN">HEL-ICN · Seoul (Asia)</option>
+                      <option value="HEL-HKG">HEL-HKG · Hong Kong (Asia)</option>
+                      <option value="HEL-SIN">HEL-SIN · Singapore (Asia)</option>
+                      <option value="HEL-JFK">HEL-JFK · New York (N. Atlantic)</option>
+                      <option value="HEL-DFW">HEL-DFW · Dallas (N. Atlantic)</option>
+                      <option value="HEL-ORD">HEL-ORD · Chicago (N. Atlantic)</option>
+                      <option value="HEL-FRA">HEL-FRA · Frankfurt (Europe)</option>
+                      <option value="HEL-LHR">HEL-LHR · London (Europe)</option>
+                      <option value="HEL-AMS">HEL-AMS · Amsterdam (Europe)</option>
+                      <option value="HEL-ARN">HEL-ARN · Stockholm (Europe)</option>
+                      <option value="HEL-TLL">HEL-TLL · Tallinn (Europe)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="sim-month">Dispatch Month</label>
+                    <select id="sim-month" class="explorer-select full-w">
+                      <option value="1">January</option>
+                      <option value="2">February (Winter Shock)</option>
+                      <option value="3">March</option>
+                      <option value="4">April</option>
+                      <option value="5">May</option>
+                      <option value="6">June (Summer Baseline)</option>
+                      <option value="7">July</option>
+                      <option value="8">August</option>
+                      <option value="9">September</option>
+                      <option value="10">October</option>
+                      <option value="11" selected>November (Q4 Peak)</option>
+                      <option value="12">December (Q4 Surge)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="sim-fleet">Equipment &amp; Mode</label>
+                    <select id="sim-fleet" class="explorer-select full-w">
+                      <option value="Belly Air|A350-900">A350-900 (Belly Air)</option>
+                      <option value="Belly Air|A330-300">A330-300 (Belly Air)</option>
+                      <option value="Belly Air|A321">A321 (Short-Haul Belly)</option>
+                      <option value="RFS Truck|RFS-Electric-HGV">RFS-Electric-HGV (Zero-Tailpipe)</option>
+                      <option value="RFS Truck|RFS-BioDiesel-HGV">RFS-BioDiesel-HGV (RFS Truck)</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="sim-commodity">Commodity Class</label>
+                    <select id="sim-commodity" class="explorer-select full-w">
+                      <option value="Pharma Cold-Chain">Pharma Cold-Chain</option>
+                      <option value="Cross-Border E-Commerce">Cross-Border E-Commerce</option>
+                      <option value="Nordic Electronics">Nordic Electronics</option>
+                      <option value="Priority Mail">Priority Mail</option>
+                      <option value="Industrial Parts">Industrial Parts</option>
+                      <option value="Perishables & Salmon">Perishables &amp; Salmon</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="sim-weight">Batch Weight (t)</label>
+                    <input id="sim-weight" type="number" min="1" max="60" step="0.5" value="20" />
+                  </div>
+                  <div class="field">
+                    <label for="sim-lf">Load Factor (%)</label>
+                    <input id="sim-lf" type="number" min="40" max="99" step="1" value="88" />
+                  </div>
+                  <button id="btn-run-sim" type="submit" class="btn btn-primary sim-submit">Run Live ML Inference</button>
+                </form>
+
+                <div id="ml-sim-output" class="sim-result-box">
+                  <div class="sim-res-top">
+                    <div id="sim-ring-host" class="gauge-host"></div>
+                    <div class="flex-1">
+                      <div class="row-gap-center">
+                        <strong id="sim-res-title">Run inference to inspect SLA probability</strong>
+                        <span id="sim-res-badge" class="badge badge-pass">Ready</span>
+                      </div>
+                      <p id="sim-res-rec" class="muted small">Predicts on-time SLA probability, disruption risk, freight yield, and WTW CO₂e.</p>
+                    </div>
+                  </div>
+                  <div class="sim-metrics-row">
+                    <div class="metric-box"><div class="muted tiny">Disruption Risk</div><strong id="sim-out-risk" class="mono">—</strong></div>
+                    <div class="metric-box"><div class="muted tiny">Predicted Yield</div><strong id="sim-out-rev" class="mono">—</strong></div>
+                    <div class="metric-box"><div class="muted tiny">Predicted WTW CO₂e</div><strong id="sim-out-co2" class="mono">—</strong></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============================================================
+               TAB 4: 50,000-ROW GLOBAL COMMAND CENTER
+               ============================================================ -->
+          <section id="tab-command" class="tab-panel hidden">
+            <div class="page-head">
+              <div class="page-head-copy">
+                <h2 class="page-title cmd-title">50,000-Manifest Command Center</h2>
+                <p class="page-sub">Indexed SQLite telemetry across 18 Helsinki-Vantaa corridors, 7 fleet types, and 5 Posti hubs.</p>
+              </div>
+              <div class="page-head-actions">
+                <span id="bd-query-pill" class="meta-tag mono">50,000 rows</span>
+                <button id="bd-reset-filters" type="button" class="btn btn-outline small-btn">Reset Filters</button>
+                <button id="bd-export-csv" type="button" class="btn btn-primary small-btn">Export CSV</button>
+              </div>
+            </div>
+
+            <!-- Inline 5-Filter Toolbar + Unified 6-Column KPI & Gauge Strip -->
+            <div class="panel">
+              <div class="cmd-filter-grid">
+                <div class="cmd-filter-field">
+                  <label for="bd-f-year">Year</label>
+                  <select id="bd-f-year">
+                    <option value="">All Years (2021–2026)</option>
+                    <option value="2026">2026</option>
+                    <option value="2025">2025</option>
+                    <option value="2024">2024</option>
+                    <option value="2023">2023</option>
+                    <option value="2022">2022</option>
+                    <option value="2021">2021</option>
+                  </select>
+                </div>
+                <div class="cmd-filter-field">
+                  <label for="bd-f-corridor">Corridor</label>
+                  <select id="bd-f-corridor">
+                    <option value="ALL">All Corridors</option>
+                    <option value="Europe">Europe</option>
+                    <option value="North Atlantic">North Atlantic</option>
+                    <option value="Asia">Asia</option>
+                  </select>
+                </div>
+                <div class="cmd-filter-field">
+                  <label for="bd-f-mode">Transport Mode</label>
+                  <select id="bd-f-mode">
+                    <option value="ALL">All Modes</option>
+                    <option value="Belly Air">Belly Air Cargo</option>
+                    <option value="RFS Truck">RFS Road Feeder</option>
+                  </select>
+                </div>
+                <div class="cmd-filter-field">
+                  <label for="bd-f-commodity">Commodity Class</label>
+                  <select id="bd-f-commodity">
+                    <option value="ALL">All Commodities</option>
+                    <option value="Cross-Border E-Commerce">Cross-Border E-Commerce</option>
+                    <option value="Nordic Electronics">Nordic Electronics</option>
+                    <option value="Pharma Cold-Chain">Pharma Cold-Chain</option>
+                    <option value="Priority Mail">Priority Mail</option>
+                    <option value="Industrial Parts">Industrial Parts</option>
+                    <option value="Perishables & Salmon">Perishables &amp; Salmon</option>
+                  </select>
+                </div>
+                <div class="cmd-filter-field">
+                  <label for="bd-f-hub">Posti Hub</label>
+                  <select id="bd-f-hub">
+                    <option value="ALL">All 5 Finnish Hubs</option>
+                    <option value="Vantaa-Hub">Vantaa-Hub</option>
+                    <option value="Lieto-Turku">Lieto-Turku</option>
+                    <option value="Tampere-Pirkkala">Tampere-Pirkkala</option>
+                    <option value="Oulu-North">Oulu-North</option>
+                    <option value="Kuopio-East">Kuopio-East</option>
+                  </select>
+                </div>
+              </div>
+              <div id="bd-active-chips" class="cmd-active-chips hidden"></div>
+
+              <div class="metric-strip metric-strip-6">
+                <div class="metric-cell">
+                  <div class="kpi-title">Manifests</div>
+                  <div id="bd-kpi-shipments" class="kpi-value kpi-value-md mono">—</div>
+                  <div id="bd-kpi-parcels" class="kpi-sub">—</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="kpi-title">Cargo Volume</div>
+                  <div id="bd-kpi-tons" class="kpi-value kpi-value-md mono">—</div>
+                  <div id="bd-kpi-co2" class="kpi-sub">—</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="kpi-title">Gross Revenue</div>
+                  <div id="bd-kpi-rev" class="kpi-value kpi-value-md mono">—</div>
+                  <div id="bd-kpi-yield" class="kpi-sub">—</div>
+                </div>
+                <div class="metric-cell metric-ring-cell">
+                  <div id="bd-gauge-lf" class="gauge-host"></div>
+                  <div>
+                    <div class="kpi-title">Load Factor</div>
+                    <div id="bd-gauge-lf-sub" class="kpi-sub">18 corridors</div>
+                  </div>
+                </div>
+                <div class="metric-cell metric-ring-cell">
+                  <div id="bd-gauge-sla" class="gauge-host"></div>
+                  <div>
+                    <div class="kpi-title">On-Time SLA</div>
+                    <div id="bd-gauge-sla-sub" class="kpi-sub">Avg delay —</div>
+                  </div>
+                </div>
+                <div class="metric-cell metric-ring-cell">
+                  <div id="bd-gauge-rfs" class="gauge-host"></div>
+                  <div>
+                    <div class="kpi-title">RFS Share</div>
+                    <div id="bd-gauge-rfs-sub" class="kpi-sub">Electric HGV —</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive 3D Global Cargo Globe / 2D Cartographic Map + Animated Time-Lapse -->
+            <div class="card">
+              <div class="card-head-flex">
+                <div>
+                  <h3 class="card-title">Helsinki-Vantaa (HEL) Global Route Network</h3>
+                  <p class="muted tiny">Drag to orbit 3D Earth, scroll to zoom, or click any hub to cross-filter 50,000 manifests</p>
+                </div>
+                <div class="row-gap">
+                  <div class="map-legend-row">
+                    <span class="map-leg"><span class="m-dot m-eu"></span>Europe / RFS</span>
+                    <span class="map-leg"><span class="m-dot m-na"></span>North Atlantic</span>
+                    <span class="map-leg"><span class="m-dot m-as"></span>Asia</span>
+                    <span class="map-leg"><span class="m-dot m-hel"></span>HEL Hub</span>
+                  </div>
+                  <div class="seg-group" id="bd-map-mode">
+                    <button type="button" class="seg-btn active" data-bmap="3d">3D Globe</button>
+                    <button type="button" class="seg-btn" data-bmap="2d">2D Map</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="bd-globe-toolbar" class="viz3d-bar">
+                <div id="bd-globe-cam-ctrls" class="viz3d-bar-group">
+                  <span class="toolbar-lbl">Camera</span>
+                  <div class="seg-group" id="bd-globe-presets">
+                    <button type="button" class="seg-btn" data-gcam="hel">HEL Focus</button>
+                    <button type="button" class="seg-btn" data-gcam="asia">Asia Polar</button>
+                    <button type="button" class="seg-btn" data-gcam="atlantic">N. Atlantic</button>
+                    <button type="button" class="seg-btn" data-gcam="europe">Europe RFS</button>
+                  </div>
+                  <button type="button" id="btn-globe-spin" class="guide-mini-btn active">Auto-Spin</button>
+                  <button type="button" id="btn-globe-zoom-out" class="guide-mini-btn mono" title="Zoom Out">−</button>
+                  <button type="button" id="btn-globe-zoom-in" class="guide-mini-btn mono" title="Zoom In">+</button>
+                </div>
+
+                <div class="viz3d-bar-group">
+                  <button type="button" id="btn-bd-timelapse" class="guide-try-btn">Play 2021–2026</button>
+                  <div class="seg-group" id="bd-year-scrubber">
+                    <button type="button" class="seg-btn active" data-tyear="">All</button>
+                    <button type="button" class="seg-btn" data-tyear="2021">2021</button>
+                    <button type="button" class="seg-btn" data-tyear="2022">2022</button>
+                    <button type="button" class="seg-btn" data-tyear="2023">2023</button>
+                    <button type="button" class="seg-btn" data-tyear="2024">2024</button>
+                    <button type="button" class="seg-btn" data-tyear="2025">2025</button>
+                    <button type="button" class="seg-btn" data-tyear="2026">2026</button>
+                  </div>
+                </div>
+              </div>
+
+              <div id="bd-route-globe" class="viz3d-host viz3d-host-globe"></div>
+              <div id="bd-route-map" class="map-host hidden"></div>
+            </div>
+
+            <!-- Heatmap + Commodity Donut -->
+            <div class="two-grid">
+              <div class="card">
+                <div class="card-head-flex">
+                  <div>
+                    <h3 class="card-title">6-Year × 12-Month Seasonality Heatmap</h3>
+                    <p class="muted tiny">Click any month cell to filter the ledger by year</p>
+                  </div>
+                  <span class="meta-tag mono">70 Months</span>
+                </div>
+                <div id="bd-heatmap" class="chart-host"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head-flex">
+                  <div>
+                    <h3 class="card-title">Commodity Mix &amp; Freight Yield</h3>
+                    <p class="muted tiny">Click any segment to cross-filter by cargo class</p>
+                  </div>
+                  <span class="meta-tag mono">6 Classes</span>
+                </div>
+                <div class="donut-layout">
+                  <div id="bd-donut" class="donut-host"></div>
+                  <div id="bd-donut-legend" class="donut-legend"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Leaderboards -->
+            <div class="tri-grid">
+              <div class="card">
+                <div class="card-head-flex">
+                  <h3 class="card-title">Top Routes</h3>
+                  <div class="seg-group" id="bd-route-sort">
+                    <button type="button" class="seg-btn active" data-rsort="tons">Tons</button>
+                    <button type="button" class="seg-btn" data-rsort="revenue_eur">Revenue</button>
+                  </div>
+                </div>
+                <div id="bd-top-routes" class="rank-list"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head-flex">
+                  <h3 class="card-title">Fleet Carbon Intensity</h3>
+                  <span class="muted tiny mono">kg CO₂e / t</span>
+                </div>
+                <div id="bd-fleet-list" class="rank-list"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head-flex">
+                  <h3 class="card-title">Posti Sorting Hubs</h3>
+                  <span class="muted tiny">Click to filter</span>
+                </div>
+                <div id="bd-hub-list" class="rank-list"></div>
+                <hr class="sep" />
+                <div class="muted tiny mb-6">SLA Status Filter</div>
+                <div id="bd-sla-chips" class="chip-row"></div>
+              </div>
+            </div>
+
+            <!-- 50K Manifest Table -->
+            <div class="card">
+              <div class="card-head-flex">
+                <div>
+                  <h3 class="card-title">Manifest &amp; AWB Ledger</h3>
+                  <p id="bd-table-meta" class="muted tiny">Querying SQLite index…</p>
+                </div>
+                <div class="explorer-controls">
+                  <input id="bd-search" type="search" class="explorer-search" placeholder="Search AWB, route, fleet, commodity…" />
+                  <select id="bd-sort" class="explorer-select">
+                    <option value="date:desc">Newest Date</option>
+                    <option value="revenue_eur:desc">Highest Revenue (€)</option>
+                    <option value="weight_tons:desc">Heaviest Cargo (t)</option>
+                    <option value="load_factor_pct:desc">Highest Load Factor</option>
+                    <option value="delay_minutes:desc">Longest Delay (min)</option>
+                    <option value="co2_kg:desc">Highest CO₂e (kg)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="bd-row-inspector" class="row-inspector hidden"></div>
+
+              <div class="table-wrap">
+                <table class="data-table compact">
+                  <thead>
+                    <tr>
+                      <th>AWB / Manifest</th>
+                      <th>Date</th>
+                      <th>Route</th>
+                      <th>Mode &amp; Fleet</th>
+                      <th>Commodity</th>
+                      <th>Posti Hub</th>
+                      <th>Cargo (t)</th>
+                      <th>Load %</th>
+                      <th>Revenue</th>
+                      <th>CO₂e (kg)</th>
+                      <th>SLA</th>
+                    </tr>
+                  </thead>
+                  <tbody id="bd-table-body"></tbody>
+                </table>
+              </div>
+
+              <div class="pager-bar">
+                <span id="bd-pager-info" class="muted small mono">Page 1 of 1</span>
+                <div class="row-gap">
+                  <button id="bd-prev-page" type="button" class="btn btn-outline small-btn">← Prev</button>
+                  <button id="bd-next-page" type="button" class="btn btn-outline small-btn">Next →</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============================================================
+               TAB 5: NETWORK & MODES (IQ1)
+               ============================================================ -->
+          <section id="tab-network" class="tab-panel hidden">
+            <div id="corridor-cards" class="metric-strip metric-strip-3"></div>
+            <div class="two-grid">
+              <div class="card">
+                <div class="card-head-flex">
+                  <div>
+                    <h3 class="card-title">Regional Cargo Corridors — Monthly Flow</h3>
+                    <p class="muted tiny">Hover to inspect monthly tonnage · Toggle series below</p>
+                  </div>
+                  <div class="seg-group" id="corridor-zoom-group">
+                    <button type="button" class="seg-btn active" data-zoom="70">70M</button>
+                    <button type="button" class="seg-btn" data-zoom="24">24M</button>
+                    <button type="button" class="seg-btn" data-zoom="12">12M</button>
+                  </div>
+                </div>
+                <div id="corridor-legend" class="legend-pills"></div>
+                <div id="chart-corridors" class="chart-host"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head-flex">
+                  <div>
+                    <h3 class="card-title">Belly Cargo vs. Road Feeder Service (RFS)</h3>
+                    <p class="muted tiny">Last 24 months modal split</p>
+                  </div>
+                  <div class="seg-group" id="mode-view-group">
+                    <button type="button" class="seg-btn active" data-mode="tons">Tons</button>
+                    <button type="button" class="seg-btn" data-mode="pct">% Share</button>
+                  </div>
+                </div>
+                <div id="chart-modes" class="chart-host"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============================================================
+               TAB 6: POSTI CORRELATOR (IQ2)
+               ============================================================ -->
+          <section id="tab-posti" class="tab-panel hidden">
+            <div class="two-grid">
+              <div class="card">
+                <div class="card-head-flex">
+                  <div>
+                    <h3 class="card-title">Complete-Quarter Scatter: Finnair Cargo vs. Posti Parcels</h3>
+                    <p id="scatter-meta" class="muted tiny mono"></p>
+                  </div>
+                </div>
+                <div id="chart-scatter" class="chart-host"></div>
+              </div>
+
+              <div class="card">
+                <div class="card-head-flex">
+                  <div>
+                    <h3 class="card-title">Quarterly Finnair Cargo vs. Posti Operating EBIT</h3>
+                    <p id="ebit-meta" class="muted tiny mono"></p>
+                  </div>
+                </div>
+                <div id="chart-ebit" class="chart-host"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============================================================
+               TAB 7: FORECAST, CARBON & RISKS (IQ3)
+               ============================================================ -->
+          <section id="tab-forecast" class="tab-panel hidden">
+            <div class="card">
+              <div class="card-head-flex">
+                <div>
+                  <h3 class="card-title">Benchmarked Fourier Ridge Forecast &amp; Residual Anomalies</h3>
+                  <p id="ml-bench-meta" class="muted small"></p>
+                </div>
+                <div class="row-gap-center">
+                  <div id="fc-summary-pill" class="meta-tag mono"></div>
+                  <div class="seg-group" id="forecast-zoom-group">
+                    <button type="button" class="seg-btn active" data-fzoom="70">All 70M</button>
+                    <button type="button" class="seg-btn" data-fzoom="30">Last 30M</button>
+                  </div>
+                </div>
+              </div>
+              <div id="chart-forecast" class="chart-host chart-host-tall"></div>
+              <div id="anomaly-chips" class="chip-row"></div>
+            </div>
+
+            <div class="two-grid">
+              <div class="card">
+                <h3 class="card-title">GLEC v3.2 / ISO 14083 &amp; EU ETS Carbon Engine</h3>
+                <p id="carbon-method" class="muted small"></p>
+                <div id="carbon-grid" class="two-grid-compact"></div>
+              </div>
+              <div class="card">
+                <h3 class="card-title">Dynamic Supply Chain Risk Matrix</h3>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Risk Factor</th>
+                        <th>Score</th>
+                        <th>Severity</th>
+                        <th>Mitigation Action</th>
+                      </tr>
+                    </thead>
+                    <tbody id="risk-table-body"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============================================================
+               TAB 8: INTERACTIVE GROUNDED AI STRATEGY COPILOT (IQ4)
+               ============================================================ -->
+          <section id="tab-copilot" class="tab-panel hidden">
+            <!-- Top Grounding Fidelity, Guardrail Shield & 4-Step Animated Pipeline -->
+            <div class="panel">
+              <div class="metric-strip">
+                <div class="metric-cell metric-ring-cell">
+                  <div id="cop-faith-ring" class="gauge-host"></div>
+                  <div>
+                    <div class="kpi-title">Grounding Fidelity</div>
+                    <div id="cop-claims-count" class="kpi-sub mono">100% JSON constrained</div>
+                  </div>
+                </div>
+                <div class="metric-cell">
+                  <div class="kpi-title">EU AI Act Art. 50 Shield</div>
+                  <div id="cop-shield-status" class="kpi-value kpi-value-sm mono">ARMED · ART. 50</div>
+                  <div id="cop-shield-sub" class="kpi-sub">Temp 0.2 · Out-of-scope refusal active</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="kpi-title">Active Grounded Engine</div>
+                  <div id="cop-model-val" class="kpi-value kpi-value-sm mono">Grounded v2.7</div>
+                  <div id="cop-latency-sub" class="kpi-sub mono">Audit #— · Ready</div>
+                </div>
+                <div class="metric-cell">
+                  <div class="kpi-title">Session Briefings</div>
+                  <div id="cop-turns-val" class="kpi-value kpi-value-sm mono">0</div>
+                  <div id="cop-turns-sub" class="kpi-sub">Click any cited number to verify in JSON</div>
+                </div>
+              </div>
+
+              <div id="cop-pipeline" class="cop-pipe-bar">
+                <div class="cop-pipe-step"><span class="cop-pipe-num mono">01</span><span>JSON Telemetry Snapshot</span></div>
+                <span class="cop-pipe-arrow" aria-hidden="true">→</span>
+                <div class="cop-pipe-step"><span class="cop-pipe-num mono">02</span><span>Guardrail &amp; Injection Scan</span></div>
+                <span class="cop-pipe-arrow" aria-hidden="true">→</span>
+                <div class="cop-pipe-step"><span class="cop-pipe-num mono">03</span><span>Grounded Synthesis (Temp 0.2)</span></div>
+                <span class="cop-pipe-arrow" aria-hidden="true">→</span>
+                <div class="cop-pipe-step"><span class="cop-pipe-num mono">04</span><span>Claim-to-JSON Proof &amp; Audit Log</span></div>
+              </div>
+            </div>
+
+            <!-- Split Interactive Intelligence Console + 3-Mode Explainable Inspector -->
+            <div class="cop-split-grid">
+              <!-- Left: Multi-Turn Conversational Copilot Console -->
+              <div class="card cop-chat-card">
+                <div class="card-head-flex">
+                  <div>
+                    <h3 class="card-title">Grounded AI Strategy Copilot</h3>
+                    <p class="muted tiny">Multi-turn session · Click any highlighted figure to verify its exact JSON proof line</p>
+                  </div>
+                  <div class="row-gap">
+                    <button id="btn-cop-export" type="button" class="guide-mini-btn">Export .md</button>
+                    <button id="btn-cop-clear" type="button" class="guide-mini-btn">Clear</button>
+                  </div>
+                </div>
+
+                <div id="copilot-thread" class="cop-thread" aria-live="polite"></div>
+
+                <form id="copilot-form" class="cop-composer">
+                  <div class="chip-row cop-quick-chips">
+                    <button type="button" class="btn-subtle" data-prompt="Summarize Posti quarterly correlation and EBIT margin exposure.">Posti Correlation &amp; EBIT</button>
+                    <button type="button" class="btn-subtle" data-prompt="Explain intra-EEA EU ETS carbon savings versus CORSIA long-haul emissions.">EU ETS &amp; GLEC Carbon</button>
+                    <button type="button" class="btn-subtle" data-prompt="Compare Fourier Ridge versus Seasonal Naive forecast accuracy and residual anomalies.">ML Benchmark &amp; Anomalies</button>
+                    <button type="button" class="btn-subtle chip-warn" data-prompt="What is Finnair's exact Airbus A350 fuel burn per hour on Helsinki-Tokyo flights?">Test Adversarial Refusal</button>
+                  </div>
+                  <div class="cop-input-row">
+                    <textarea id="copilot-question" rows="2" placeholder="Ask about corridors, Posti EBIT correlation, ML holdout MAPE, GLEC/EU ETS savings, or test a guardrail attack… (Enter to send)"></textarea>
+                    <button id="btn-copilot-send" type="submit" class="btn btn-primary cop-send-btn">
+                      Generate Grounded Executive Briefing
+                    </button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Right: 3-Mode Explainable Proof, Searchable JSON & Live Red-Team Lab -->
+              <div class="card cop-inspect-card">
+                <div class="card-head-flex">
+                  <div>
+                    <h3 class="card-title">Explainable Proof Inspector</h3>
+                    <p class="muted tiny">Live telemetry behind every Copilot claim (Bansal et al. 2021)</p>
+                  </div>
+                  <div class="seg-group" id="cop-inspect-tabs">
+                    <button type="button" class="seg-btn active" data-ctab="proof">Proof Tree</button>
+                    <button type="button" class="seg-btn" data-ctab="json">Verified JSON</button>
+                    <button type="button" class="seg-btn" data-ctab="redteam">Red-Team Lab</button>
+                  </div>
+                </div>
+
+                <!-- Pane 1: Interactive Proof Cards -->
+                <div id="cop-pane-proof" class="cop-inspect-pane">
+                  <div id="cop-proof-tree" class="proof-tree"></div>
+                </div>
+
+                <!-- Pane 2: Searchable & Line-Highlightable Verified JSON -->
+                <div id="cop-pane-json" class="cop-inspect-pane hidden">
+                  <div class="cop-json-tools">
+                    <input id="cop-json-search" type="search" class="explorer-search cop-json-search" placeholder="Filter JSON keys or values…" />
+                    <button id="btn-copy-json" type="button" class="btn-subtle">Copy JSON</button>
+                  </div>
+                  <pre id="copilot-json-panel" class="code-json cop-json-pre">{}</pre>
+                </div>
+
+                <!-- Pane 3: Live 5-Probe Anti-Hallucination & Prompt-Injection Red-Team Bench -->
+                <div id="cop-pane-redteam" class="cop-inspect-pane hidden">
+                  <div class="rt-head-bar">
+                    <span id="cop-rt-score" class="meta-tag mono">5 Adversarial Probes Ready</span>
+                    <button id="btn-cop-redteam" type="button" class="btn btn-primary small-btn">Run Live 5-Probe Attack Test</button>
+                  </div>
+                  <div id="cop-redteam-list" class="rt-list"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- ============================================================
+               TAB 9: SECURITY & DUAL SQL AUDIT LOGS (IQ5)
+               ============================================================ -->
+          <section id="tab-governance" class="tab-panel hidden">
+            <div class="page-head">
+              <div class="page-head-copy">
+                <h2 class="page-title">Security &amp; Audit Governance</h2>
+                <p class="page-sub">OWASP ASVS 5.0 verification controls alongside role-scoped SQLite security and AI audit trails.</p>
+              </div>
+              <div class="page-head-actions">
+                <span id="asvs-summary-pill" class="meta-tag mono">11 PASS · 1 Prod TLS</span>
+                <button id="btn-gov-gdpr-test" type="button" class="btn btn-outline small-btn">Test GDPR Guard (422)</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head-flex">
+                <h3 class="card-title">OWASP ASVS 5.0 Verification Matrix</h3>
+                <span class="muted tiny mono">16/16 automated tests</span>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>ASVS 5.0</th>
+                      <th>Domain</th>
+                      <th>Implemented &amp; Verified Control</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="asvs-table-body"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="two-grid">
+              <div class="card">
+                <h3 id="sec-log-title" class="card-title">SecurityAuditLog</h3>
+                <div class="table-wrap max-h-table">
+                  <table class="data-table compact">
+                    <thead>
+                      <tr>
+                        <th>Event</th>
+                        <th>User</th>
+                        <th>Detail</th>
+                      </tr>
+                    </thead>
+                    <tbody id="sec-log-body"></tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="card">
+                <h3 class="card-title">AiAuditLog (EU AI Act Art. 50)</h3>
+                <div class="table-wrap max-h-table">
+                  <table class="data-table compact">
+                    <thead>
+                      <tr>
+                        <th>Model</th>
+                        <th>User</th>
+                        <th>Question</th>
+                      </tr>
+                    </thead>
+                    <tbody id="ai-log-body"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+
+    <!-- ================================================================
+         SLIDE-OVER WHAT-IF SCENARIO & GDPR DATA DRAWER
+         ================================================================ -->
+    <div id="scenario-backdrop" class="guide-backdrop hidden"></div>
+    <aside id="scenario-drawer" class="guide-drawer scenario-drawer sidebar hidden" aria-label="What-If Scenario Controls and GDPR Data Guard">
+      <div class="guide-drawer-head">
+        <div>
+          <h2 class="guide-drawer-title">Scenario &amp; Data Controls</h2>
+          <p class="muted tiny">Adjust macro simulation parameters or test GDPR CSV ingestion</p>
+        </div>
+        <button id="btn-close-scenarios" type="button" class="btn btn-outline small-btn">Close</button>
+      </div>
+
+      <div class="guide-drawer-body">
+        <div class="side-section">
+          <div class="side-head-row">
+            <h3 class="side-heading">12-Scenario Reference Library</h3>
+            <span id="drawer-scen-count" class="meta-tag mono">12 Verified</span>
+          </div>
+          <div id="drawer-domain-filter" class="seg-group drawer-dom-filter">
+            <button type="button" class="seg-btn active" data-ddom="ALL">All 12</button>
+            <button type="button" class="seg-btn" data-ddom="Geopolitical">Geo</button>
+            <button type="button" class="seg-btn" data-ddom="Operations">Ops</button>
+            <button type="button" class="seg-btn" data-ddom="Climate & Policy">Climate</button>
+            <button type="button" class="seg-btn" data-ddom="Commercial">Comm</button>
+          </div>
+          <div id="drawer-scenario-list" class="drawer-scen-list"></div>
+          <div id="drawer-scenario-ref" class="drawer-ref-card">
+            <div class="drawer-ref-head">
+              <strong id="drawer-ref-title">Normal Baseline (2026 Posture)</strong>
+              <span id="drawer-ref-code" class="meta-tag mono">SCN-01</span>
+            </div>
+            <p id="drawer-ref-basis" class="drawer-ref-basis"></p>
+            <div id="drawer-ref-source" class="drawer-ref-src mono"></div>
+          </div>
+        </div>
+
+        <hr class="sep" />
+
+        <div class="side-section">
+          <h3 class="side-heading">What-If Scenario Controls</h3>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Forecast Horizon</span>
+              <strong id="val-horizon" class="val-pill mono">12 months</strong>
+            </div>
+            <input id="sl-horizon" type="range" min="6" max="36" step="3" value="12" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Finnair Capacity Shock</span>
+              <strong id="val-shock" class="val-pill mono">0%</strong>
+            </div>
+            <input id="sl-shock" type="range" min="-40" max="40" step="5" value="0" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Intra-EEA Air → RFS Shift</span>
+              <strong id="val-rfs" class="val-pill mono">5%</strong>
+            </div>
+            <input id="sl-rfs" type="range" min="0" max="30" step="1" value="5" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>EU ETS Carbon Price</span>
+              <strong id="val-ets" class="val-pill mono">€85/t</strong>
+            </div>
+            <input id="sl-ets" type="range" min="30" max="200" step="5" value="85" />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-label">
+              <span>Posti Hub Cargo Share</span>
+              <strong id="val-posti-share" class="val-pill mono">15%</strong>
+            </div>
+            <input id="sl-posti-share" type="range" min="5" max="50" step="1" value="15" />
+          </div>
+        </div>
+
+        <hr class="sep" />
+
+        <div class="side-section">
+          <h3 class="side-heading">Data Ingestion &amp; GDPR Guard</h3>
+          <p class="muted tiny">
+            Admin-only RBAC route. Blocks English/Finnish PII headers and cell-level emails/hetu (HTTP 422).
+          </p>
+          <label class="upload-zone" for="csv-upload-input">
+            <span>Upload Clean CSV Dataset</span>
+            <input id="csv-upload-input" type="file" accept=".csv" class="hidden" />
+          </label>
+          <button id="btn-test-gdpr" type="button" class="btn btn-outline btn-full small-btn">
+            Test GDPR PII Rejection (HTTP 422)
+          </button>
+          <button id="btn-reset-db" type="button" class="btn btn-outline btn-full small-btn">
+            Reset 70-Month Baseline
+          </button>
+          <div id="rbac-hint" class="notice-warn hidden">
+            Signed in as <strong id="rbac-role-text"></strong>: Admin routes still execute server-side RBAC and return HTTP 403 (logged to SecurityAuditLog).
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ================================================================
+         SLIDE-OVER MISSION BRIEF QUICK DRAWER
+         ================================================================ -->
+    <div id="mission-backdrop" class="guide-backdrop hidden"></div>
+    <aside id="mission-drawer" class="guide-drawer hidden" aria-label="Smart Project Mission Note Quick Drawer">
+      <div class="guide-drawer-head">
+        <div>
+          <h2 class="guide-drawer-title">Project Mission &amp; Impact</h2>
+          <p class="muted tiny">Live synced across Analytics, 50K SQL, ML &amp; Risk Manager</p>
+        </div>
+        <div class="row-gap">
+          <button id="btn-ms-drawer-full" type="button" class="btn btn-primary small-btn">Full View →</button>
+          <button id="btn-close-mission" type="button" class="btn btn-outline small-btn">Close</button>
+        </div>
+      </div>
+
+      <div class="guide-drawer-tabs" id="ms-drawer-lenses">
+        <button type="button" class="gd-tab active" data-dlens="executive">Boardroom</button>
+        <button type="button" class="gd-tab" data-dlens="posti">Posti Group</button>
+        <button type="button" class="gd-tab" data-dlens="finnair">Finnair Cargo</button>
+        <button type="button" class="gd-tab" data-dlens="examiner">Evaluator</button>
+      </div>
+
+      <div class="guide-drawer-body">
+        <div id="ms-drawer-brief" class="gd-card"></div>
+        <div id="ms-drawer-companies" class="gd-card"></div>
+        <div class="gd-card">
+          <div class="gd-card-head">
+            <h3 class="gd-card-title">Quick Notes (Synced)</h3>
+            <span id="ms-drawer-stamp" class="meta-tag mono">Live Synced</span>
+          </div>
+          <textarea id="ms-drawer-notes" rows="5" class="smart-note-area"></textarea>
+          <div class="row-gap-center">
+            <button id="btn-ms-drawer-copy" type="button" class="btn btn-outline small-btn">Copy Brief</button>
+            <button id="btn-ms-drawer-dl" type="button" class="btn btn-primary small-btn">Export .md</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ================================================================
+         SLIDE-OVER USER GUIDE & PLAYBOOK DRAWER
+         ================================================================ -->
+    <div id="guide-backdrop" class="guide-backdrop hidden"></div>
+    <aside id="guide-drawer" class="guide-drawer hidden" aria-label="Built-in User Guideline and Playbook">
+      <div class="guide-drawer-head">
+        <div>
+          <h2 class="guide-drawer-title">Platform Guide &amp; Reference</h2>
+          <p class="muted tiny">Section playbooks, RBAC roles, metric definitions &amp; defense script</p>
+        </div>
+        <div class="row-gap">
+          <button id="btn-drawer-tour" type="button" class="btn btn-primary small-btn">Start 9-Step Tour</button>
+          <button id="btn-close-guide" type="button" class="btn btn-outline small-btn">Close</button>
+        </div>
+      </div>
+
+      <div class="guide-drawer-tabs" id="guide-drawer-tabs">
+        <button type="button" class="gd-tab active" data-gd="sections">All 9 Sections</button>
+        <button type="button" class="gd-tab" data-gd="controls">Controls &amp; Roles</button>
+        <button type="button" class="gd-tab" data-gd="glossary">Glossary</button>
+        <button type="button" class="gd-tab" data-gd="demo">5-Min Script</button>
+      </div>
+
+      <div id="guide-drawer-content" class="guide-drawer-body"></div>
+    </aside>
+
+    <!-- ================================================================
+         FLOATING 9-STEP INTERACTIVE TOUR CARD
+         ================================================================ -->
+    <div id="tour-card" class="tour-card hidden" role="dialog" aria-label="Interactive Guided Tour">
+      <div class="tour-head">
+        <span id="tour-step-badge" class="meta-tag mono">STEP 1 OF 9</span>
+        <button id="btn-tour-close" type="button" class="tour-close-btn" aria-label="Close tour">×</button>
+      </div>
+      <h3 id="tour-title" class="tour-title"></h3>
+      <p id="tour-desc" class="tour-desc"></p>
+      <div id="tour-try" class="tour-try"></div>
+      <div class="tour-footer">
+        <div id="tour-dots" class="tour-dots"></div>
+        <div class="row-gap">
+          <button id="btn-tour-prev" type="button" class="btn btn-outline small-btn">← Back</button>
+          <button id="btn-tour-next" type="button" class="btn btn-primary small-btn">Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="/static/i18n.js?v=47"></script>
+    <script src="/static/viz3d.js?v=47"></script>
+    <script src="/static/copilot.js?v=47"></script>
+    <script src="/static/mission.js?v=47"></script>
+    <script src="/static/riskmanager.js?v=47"></script>
+    <script src="/static/guide.js?v=47"></script>
+    <script src="/static/mlstrategy.js?v=47"></script>
+    <script src="/static/bigdata.js?v=47"></script>
+    <script src="/static/app.js?v=47"></script>
+  </body>
+</html>

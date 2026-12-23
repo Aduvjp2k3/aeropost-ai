@@ -1,0 +1,3 @@
+date,customer_email,finnair_flights,asia_tons,europe_tons,north_atlantic_tons,total_cargo_tons,belly_cargo_tons,rfs_truck_tons,posti_intl_parcels_k,posti_ebit_margin_pct
+2025-01-01,matti.meikalainen@example.fi,5800,3200.5,5100.2,3400.8,11701.5,8233.4,3468.1,1050.2,4.45
+2025-02-01,liisa.korhonen@example.fi,5610,3100.0,4980.0,3310.0,11390.0,8003.6,3386.4,1025.0,4.31
