@@ -1,5 +1,8 @@
 # AeroPost AI v2.7 — OWASP ASVS 5.0 Hardened Logistics Decision Support System
 
+**Live Interactive Web App (GitHub Pages):** https://aduvjp2k3.github.io/aeropost-ai/  
+*(Click **Thesis Advisor Quick Preview (Read-Only Guest)** or test Sandbox Login + 2FA QR directly in your browser — zero install required. Runs precomputed v2.7 Python telemetry with full interactive 3D Globe, 12-Scenario ISO 31000 Risk Manager, AI ML Strategy Studio, and Grounded Copilot + Red-Team Lab.)*
+
 Full-stack Decision Support System evaluating **Finnair Air Cargo** operations through Helsinki-Vantaa Airport (HEL) and downstream impacts on **Posti Group**, built for the Haaga-Helia UAS Bachelor's Thesis.
 
 ## Key Capabilities & Engineering Architecture (v2.7)
